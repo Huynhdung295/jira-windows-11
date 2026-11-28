@@ -5,9 +5,14 @@ import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SERVICE_ID } from "./shared/brand.ts";
 import { buildFrontend } from "./server/build.ts";
-import { DIST_DIR, SERVER_CONFIG } from "./server/config.ts";
+import { DIST_DIR, readRepoExtensionBuildMeta, SERVER_CONFIG } from "./server/config.ts";
 import { createVaultEventStreamResponse } from "./server/routes/events.ts";
-import { buildCorsHeaders, jsonError, jsonOk } from "./server/routes/http.ts";
+import {
+  buildCorsHeaders,
+  jsonError,
+  jsonOk,
+  trackExtensionRequestTelemetry,
+} from "./server/routes/http.ts";
 import { handleSystemRoutes } from "./server/routes/system.ts";
 import { handleTicketRoutes } from "./server/routes/tickets.ts";
 import { closeJiraDb, getJiraDb } from "./server/storage/sqliteDb.ts";
@@ -51,12 +56,19 @@ export async function handleRequest(req: Request): Promise<Response> {
     });
   }
 
+  if (path.startsWith("/api/")) {
+    trackExtensionRequestTelemetry(req);
+  }
+
   if (path === "/api/health" && req.method === "GET") {
+    const extMeta = readRepoExtensionBuildMeta();
     return jsonOk(
       {
         ok: true,
         service: SERVICE_ID,
         version: "1.0.0",
+        extensionVersion: extMeta.version,
+        extensionBuildId: extMeta.buildId,
         pid: process.pid,
         runtime: typeof (globalThis as { Bun?: unknown }).Bun !== "undefined" ? "bun" : "node",
       },

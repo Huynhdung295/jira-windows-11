@@ -53,7 +53,9 @@ import { TicketHistoryView } from "./components/TicketHistoryView.tsx";
 import { TicketListSidebar } from "./components/TicketListSidebar.tsx";
 import {
   getExtensionPromptDismissed,
+  getExtensionUpdateDismissed,
   setExtensionPromptDismissed,
+  setExtensionUpdateDismissed,
   useExtensionBridge,
 } from "./hooks/useExtensionBridge.ts";
 import { useProgressiveSlice } from "./hooks/useInfiniteScroll.ts";
@@ -135,33 +137,44 @@ export function App() {
   const extBridge = useExtensionBridge();
   const [extModalOpen, setExtModalOpen] = useState(false);
   const [hideExtPrompt, setHideExtPrompt] = useState<boolean>(() => getExtensionPromptDismissed());
-  const [extensionPath, setExtensionPath] = useState("jira-controller/extension");
-  const autoOpenedExtModalRef = useRef(false);
+  const [hideExtUpdatePrompt, setHideExtUpdatePrompt] = useState(false);
+  const autoOpenedExtKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setHideExtUpdatePrompt(
+      getExtensionUpdateDismissed(extBridge.expectedVersion, extBridge.expectedBuildId),
+    );
+  }, [extBridge.expectedVersion, extBridge.expectedBuildId]);
 
   useEffect(() => {
     if (extBridge.status === "connected") {
       setExtModalOpen(false);
       return;
     }
-    if (extBridge.status === "missing" && !hideExtPrompt && !autoOpenedExtModalRef.current) {
-      autoOpenedExtModalRef.current = true;
-      setExtModalOpen(true);
+    if (extBridge.status === "outdated") {
+      const updateKey = `outdated:${extBridge.expectedVersion || "next"}:${extBridge.expectedBuildId || "default"}`;
+      const dismissed = getExtensionUpdateDismissed(
+        extBridge.expectedVersion,
+        extBridge.expectedBuildId,
+      );
+      if (!dismissed && autoOpenedExtKeyRef.current !== updateKey) {
+        autoOpenedExtKeyRef.current = updateKey;
+        setExtModalOpen(true);
+      }
+      return;
     }
-  }, [extBridge.status, hideExtPrompt]);
-
-  useEffect(() => {
-    if (!extModalOpen) return;
-    let alive = true;
-    void jiraApi
-      .getDiagnostics()
-      .then((d) => {
-        if (alive && d.extensionPath) setExtensionPath(d.extensionPath);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [extModalOpen]);
+    if (extBridge.status === "missing") {
+      if (!hideExtPrompt && autoOpenedExtKeyRef.current !== "missing") {
+        autoOpenedExtKeyRef.current = "missing";
+        setExtModalOpen(true);
+      }
+    }
+  }, [
+    extBridge.status,
+    extBridge.expectedVersion,
+    extBridge.expectedBuildId,
+    hideExtPrompt,
+  ]);
 
   const selectedKeyRef = useRef<string | null>(selectedKey);
   selectedKeyRef.current = selectedKey;
@@ -681,9 +694,18 @@ export function App() {
 
         <ExtensionStatusBanner
           status={extBridge.status}
-          version={extBridge.version}
+          installedVersion={extBridge.installedVersion}
+          expectedVersion={extBridge.expectedVersion}
+          installedBuildId={extBridge.installedBuildId}
+          expectedBuildId={extBridge.expectedBuildId}
+          reason={extBridge.reason}
+          canOneClickReload={extBridge.canOneClickReload}
+          canOpenExtensionsTab={extBridge.canOpenExtensionsTab}
+          browserTarget={extBridge.browserTarget}
           autoClip={extBridge.autoClip}
           onRecheck={extBridge.recheck}
+          onReloadExtension={extBridge.triggerExtensionReload}
+          onOpenExtensionsPage={extBridge.openExtensionsPage}
           onOpenGuideModal={() => setExtModalOpen(true)}
         />
 
@@ -1584,13 +1606,32 @@ export function App() {
       <ExtensionRequiredModal
         open={extModalOpen}
         status={extBridge.status}
-        extensionPath={extensionPath}
-        neverRemindAgain={hideExtPrompt}
-        onChangeNeverRemind={(val) => {
+        installedVersion={extBridge.installedVersion}
+        expectedVersion={extBridge.expectedVersion}
+        installedBuildId={extBridge.installedBuildId}
+        expectedBuildId={extBridge.expectedBuildId}
+        reason={extBridge.reason}
+        canOneClickReload={extBridge.canOneClickReload}
+        canOpenExtensionsTab={extBridge.canOpenExtensionsTab}
+        browserTarget={extBridge.browserTarget}
+        extensionPath={extBridge.extensionPath}
+        neverRemindMissing={hideExtPrompt}
+        neverRemindUpdate={hideExtUpdatePrompt}
+        onChangeNeverRemindMissing={(val) => {
           setHideExtPrompt(val);
           setExtensionPromptDismissed(val);
         }}
+        onChangeNeverRemindUpdate={(val) => {
+          setHideExtUpdatePrompt(val);
+          setExtensionUpdateDismissed(
+            extBridge.expectedVersion,
+            extBridge.expectedBuildId,
+            val,
+          );
+        }}
         onRecheck={extBridge.recheck}
+        onReloadExtension={extBridge.triggerExtensionReload}
+        onOpenExtensionsPage={extBridge.openExtensionsPage}
         onClose={() => setExtModalOpen(false)}
       />
     </div>

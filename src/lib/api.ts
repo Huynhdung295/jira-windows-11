@@ -172,8 +172,14 @@ export const jiraApi = {
     return requestJson<{
       ok: boolean;
       extensionReady: boolean;
+      extensionVersion: string | null;
+      extensionBuildId: string | null;
       extensionPath: string;
       defaultServerUrl: string;
+      lastSeenExtVersion: string | null;
+      lastSeenExtAt: string | null;
+      hasExtensionSyncHistory: boolean;
+      seenBrowsers: Record<string, { version: string; at: string }>;
     }>("/api/system/diagnostics");
   },
 

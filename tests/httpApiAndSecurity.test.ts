@@ -531,4 +531,83 @@ describe("HTTP API Security Guards, Pairing Key, Import/Backup & Static Routes",
     ).json() as { snippets?: { mcpPlaybook?: string } };
     assert.ok(auditPayload.snippets?.mcpPlaybook?.includes("save_local_note"));
   });
+
+  it("tracks extension telemetry versions, exposes diagnostics build metadata, and avoids legacy downgrade", async () => {
+    const extOrigin = "chrome-extension://abcdefghijklmnop";
+    const key = defaultPairingAuth.getPairingKey();
+
+    // Test #1 already hit /api/system/pairing-key & /api/ingest from chrome-extension:// without version header
+    const diagBefore = (await (
+      await handleRequest(new Request("http://127.0.0.1:4590/api/system/diagnostics"))
+    ).json()) as {
+      extensionVersion: string | null;
+      extensionBuildId: string | null;
+      lastSeenExtVersion: string | null;
+      hasExtensionSyncHistory: boolean;
+    };
+    assert.equal(diagBefore.extensionVersion, "1.1.0");
+    assert.ok(typeof diagBefore.extensionBuildId === "string" && diagBefore.extensionBuildId.length >= 6);
+    assert.equal(diagBefore.lastSeenExtVersion, "legacy");
+    assert.equal(diagBefore.hasExtensionSyncHistory, true);
+
+    const optRes = await handleRequest(
+      new Request("http://127.0.0.1:4590/api/system/extension-heartbeat", {
+        method: "OPTIONS",
+        headers: { Origin: extOrigin },
+      }),
+    );
+    assert.equal(optRes.status, 204);
+    assert.match(optRes.headers.get("access-control-allow-headers") || "", /x-jira-controller-ext-version/i);
+
+    const hbRes = await handleRequest(
+      new Request("http://127.0.0.1:4590/api/system/extension-heartbeat", {
+        method: "POST",
+        headers: {
+          "Origin": extOrigin,
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36",
+          "x-jira-controller-key": key,
+          "x-jira-controller-ext-version": "1.1.0",
+        },
+        body: JSON.stringify({ version: "1.1.0" }),
+      }),
+    );
+    assert.equal(hbRes.status, 200);
+    const hbJson = (await hbRes.json()) as {
+      lastSeenExtVersion: string | null;
+      extensionVersion: string | null;
+      seenBrowsers: Record<string, { version: string }>;
+    };
+    assert.equal(hbJson.lastSeenExtVersion, "1.1.0");
+    assert.equal(hbJson.extensionVersion, "1.1.0");
+    assert.equal(hbJson.seenBrowsers["Google Chrome"]?.version, "1.1.0");
+    assert.equal(hbJson.seenBrowsers["Microsoft Edge"], undefined);
+
+    // Subsequent un-versioned /api/health ping from extension origin must NOT overwrite 1.1.0 back to legacy
+    const healthRes = await handleRequest(
+      new Request("http://127.0.0.1:4590/api/health", {
+        headers: {
+          Origin: extOrigin,
+          "User-Agent": "Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36",
+        },
+      }),
+    );
+    assert.equal(healthRes.status, 200);
+    const healthJson = (await healthRes.json()) as {
+      extensionVersion: string | null;
+      extensionBuildId: string | null;
+    };
+    assert.equal(healthJson.extensionVersion, "1.1.0");
+    assert.equal(healthJson.extensionBuildId, diagBefore.extensionBuildId);
+
+    const diagAfter = (await (
+      await handleRequest(new Request("http://127.0.0.1:4590/api/system/diagnostics"))
+    ).json()) as {
+      lastSeenExtVersion: string | null;
+      seenBrowsers: Record<string, { version: string }>;
+    };
+    assert.equal(diagAfter.lastSeenExtVersion, "1.1.0");
+    assert.equal(diagAfter.seenBrowsers["Google Chrome"]?.version, "1.1.0");
+    assert.equal(diagAfter.seenBrowsers["Microsoft Edge"], undefined);
+  });
 });

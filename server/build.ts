@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -152,6 +153,42 @@ export async function buildFrontend(): Promise<void> {
   }
 
   // Also compile Chrome Extension scripts cleanly so unpacked extension runs pure JS with zero dependencies
+  const extMetaInputs = [
+    join(EXTENSION_DIR, "manifest.json"),
+    join(EXTENSION_DIR, "popup.html"),
+    join(EXTENSION_DIR, "src", "background.ts"),
+    join(EXTENSION_DIR, "src", "content.ts"),
+    join(EXTENSION_DIR, "src", "extractor.ts"),
+    join(EXTENSION_DIR, "src", "popup.ts"),
+    join(EXTENSION_DIR, "src", "vaultBridge.ts"),
+  ];
+  const extHasher = createHash("sha256");
+  let extManifestVersion = "1.1.0";
+  for (const filePath of extMetaInputs) {
+    if (!existsSync(filePath)) continue;
+    const content = readFileSync(filePath, "utf8");
+    extHasher.update(filePath.split(/[\\/]/).pop() ?? "");
+    extHasher.update("\0");
+    extHasher.update(content);
+    extHasher.update("\0");
+    if (filePath.endsWith("manifest.json")) {
+      try {
+        const parsed = JSON.parse(content) as { version?: unknown };
+        if (typeof parsed.version === "string" && parsed.version.trim()) {
+          extManifestVersion = parsed.version.trim();
+        }
+      } catch {
+        // ignore invalid manifest
+      }
+    }
+  }
+  const extensionBuildId = extHasher.digest("hex").slice(0, 8);
+  writeFileSync(
+    join(EXTENSION_DIR, "build-meta.json"),
+    `${JSON.stringify({ version: extManifestVersion, buildId: extensionBuildId }, null, 2)}\n`,
+    "utf8",
+  );
+
   const extSrcEntries = [
     join(EXTENSION_DIR, "src", "content.ts"),
     join(EXTENSION_DIR, "src", "background.ts"),
@@ -168,6 +205,9 @@ export async function buildFrontend(): Promise<void> {
       minify: true,
       splitting: false,
       naming: "[name].[ext]",
+      define: {
+        __JC_EXT_BUILD_ID__: JSON.stringify(extensionBuildId),
+      },
     });
     if (!extBuild.success) {
       throw new Error(`Extension JS build failed:\n${extBuild.logs.map((l) => l.message).join("\n")}`);

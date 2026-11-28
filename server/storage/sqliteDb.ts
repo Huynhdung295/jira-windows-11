@@ -478,3 +478,102 @@ export function setAppPreferences(
   }
   return getAppPreferences(db);
 }
+
+export interface SeenBrowserExtensionEntry {
+  version: string;
+  at: string;
+}
+
+export interface ExtensionTrackerState {
+  lastSeenExtVersion: string | null;
+  lastSeenExtAt: string | null;
+  hasExtensionSyncHistory: boolean;
+  seenBrowsers: Record<string, SeenBrowserExtensionEntry>;
+}
+
+const EXT_VERSION_RE = /^[a-zA-Z0-9._-]{1,32}$/;
+
+/** Persists latest browser extension contact and version per browser without letting legacy pings overwrite a concrete version. */
+export function recordExtensionContact(
+  opts: { version?: string | null; browserName?: string | null; at?: string },
+  db = getJiraDb(),
+): void {
+  const now = opts.at ?? new Date().toISOString();
+  const upsert = db.prepare(
+    `INSERT INTO app_settings (key, value, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+  );
+  upsert.run("ext_last_seen_at", now, now);
+
+  const rawVer = opts.version?.trim() ?? "";
+  const validVer = rawVer && EXT_VERSION_RE.test(rawVer) ? rawVer : "";
+  if (validVer) {
+    upsert.run("ext_last_seen_version", validVer, now);
+  } else {
+    db.prepare(
+      `INSERT OR IGNORE INTO app_settings (key, value, updated_at)
+       VALUES ('ext_last_seen_version', 'legacy', ?)`,
+    ).run(now);
+  }
+
+  const browserKey = opts.browserName?.trim();
+  if (browserKey) {
+    const existingRow = db
+      .prepare("SELECT value FROM app_settings WHERE key = 'ext_seen_browsers_json'")
+      .get() as { value?: string } | undefined;
+    let map: Record<string, SeenBrowserExtensionEntry> = {};
+    if (existingRow?.value) {
+      try {
+        map = JSON.parse(existingRow.value) as Record<string, SeenBrowserExtensionEntry>;
+      } catch {
+        map = {};
+      }
+    }
+    const prevVer = map[browserKey]?.version;
+    map[browserKey] = {
+      version: validVer || (prevVer && prevVer !== "legacy" ? prevVer : "legacy"),
+      at: now,
+    };
+    upsert.run("ext_seen_browsers_json", JSON.stringify(map), now);
+  }
+}
+
+export function getExtensionTrackerState(db = getJiraDb()): ExtensionTrackerState {
+  const rows = db
+    .prepare(
+      "SELECT key, value FROM app_settings WHERE key IN ('ext_last_seen_version', 'ext_last_seen_at', 'ext_seen_browsers_json')",
+    )
+    .all() as { key?: string; value?: string }[];
+  let lastSeenExtVersion: string | null = null;
+  let lastSeenExtAt: string | null = null;
+  let seenBrowsers: Record<string, SeenBrowserExtensionEntry> = {};
+  for (const r of rows) {
+    if (r.key === "ext_last_seen_version" && r.value) {
+      lastSeenExtVersion = String(r.value);
+    }
+    if (r.key === "ext_last_seen_at" && r.value) {
+      lastSeenExtAt = String(r.value);
+    }
+    if (r.key === "ext_seen_browsers_json" && r.value) {
+      try {
+        seenBrowsers = JSON.parse(String(r.value)) as Record<string, SeenBrowserExtensionEntry>;
+      } catch {
+        seenBrowsers = {};
+      }
+    }
+  }
+  const histRow = db
+    .prepare(
+      `SELECT
+         EXISTS(SELECT 1 FROM ticket_snapshots WHERE captured_from = 'extension' LIMIT 1) AS has_snap,
+         EXISTS(SELECT 1 FROM ticket_history WHERE actor = 'extension' LIMIT 1) AS has_hist`,
+    )
+    .get() as { has_snap?: number; has_hist?: number } | undefined;
+  return {
+    lastSeenExtVersion,
+    lastSeenExtAt,
+    hasExtensionSyncHistory: Boolean(histRow?.has_snap || histRow?.has_hist),
+    seenBrowsers,
+  };
+}

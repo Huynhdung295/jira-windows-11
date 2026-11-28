@@ -13,6 +13,9 @@
       button { flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #d4d4d8; background: #fff; color: #09090b; font-weight: 600; font-size: 11.5px; cursor: pointer; }
       button.primary { background: #09090b; color: #fff; border-color: #09090b; }
       button:hover { opacity: 0.9; }
+      .update-banner { display: none; margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid #7dd3fc; background: #f0f9ff; color: #0c4a6e; font-size: 11px; line-height: 1.4; }
+      .update-banner.visible { display: block; }
+      .update-banner button { margin-top: 6px; width: 100%; background: #0284c7; color: #fff; border-color: #0284c7; }
       .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #fff; cursor: pointer; }
       .switch-row strong { display: block; font-size: 11.5px; font-weight: 600; color: #09090b; }
       .switch-row small { display: block; font-size: 10.5px; font-weight: 400; color: #71717a; margin-top: 2px; }
@@ -26,8 +29,12 @@
   <body>
     <h1>
       <span>Jira Controller</span>
-      <span id="pairBadge" class="pill">Auto-Sync</span>
+      <span id="pairBadge" class="pill">v1.1.0</span>
     </h1>
+    <div id="updateBanner" class="update-banner">
+      <div id="updateText">New Extension update ready on disk.</div>
+      <button id="reloadExtBtn" type="button">Reload Extension Now</button>
+    </div>
     <div class="row">
       <button id="clipCurrent" class="primary">Save Current Ticket</button>
       <button id="clipAll">Clip All Jira Tabs</button>

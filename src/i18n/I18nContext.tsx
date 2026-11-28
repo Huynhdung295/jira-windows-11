@@ -10,7 +10,7 @@ interface I18nCtx {
   lang: Lang;
   toggleLang: () => void;
   setLang: (l: Lang) => void;
-  t: (key: TranslationKey) => string;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }
 
 const STORAGE_KEY = "jira-controller-lang";
@@ -53,9 +53,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang, setLang]);
 
   const t = useCallback(
-    (key: TranslationKey) => {
+    (key: TranslationKey, vars?: Record<string, string | number>) => {
       const dict = lang === "vi" ? vi : en;
-      return dict[key] ?? en[key] ?? key;
+      let text: string = dict[key] ?? en[key] ?? key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          text = text.replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return text;
     },
     [lang],
   );

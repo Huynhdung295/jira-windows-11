@@ -340,8 +340,8 @@ export const GETTING_STARTED_PAGES: DocPage[] = [
               en: "Extension Required for Live Jira Capture & Snapshot Refresh",
             },
             body: {
-              vi: "Vì `jira-controller` không lưu Jira API Token cá nhân, mọi thao tác lấy mới hoặc **Refresh** Spec/Comment/Ảnh dán từ Jira thật đều đi qua Extension trên trình duyệt của bạn. Giao diện chính có **thanh trạng thái nằm ngay dưới Header (trên hàng Tab)** tự kiểm tra kết nối: nếu chưa cài Extension sẽ báo cảnh báo kèm popup hướng dẫn (có checkbox **Không nhắc lại nữa**), khi cài xong sẽ tự đổi sang badge xanh **Đã kết nối Extension**.",
-              en: "Because `jira-controller` stores zero Jira API tokens, clipping new issues or **Refreshing** updates from live Jira requires the Chrome/Edge Extension. The banner directly below the top Header auto-pings the Extension via `postMessage`, showing either a missing warning + dismissible modal or a green **Extension Connected** badge.",
+              vi: "Vì `jira-controller` không lưu Jira API Token cá nhân, mọi thao tác lấy mới hoặc **Refresh** Spec/Comment/Ảnh dán từ Jira thật đều đi qua Extension trên trình duyệt của bạn. Giao diện chính có **thanh trạng thái nằm ngay dưới Header (trên hàng Tab)** tự kiểm tra kết nối và đối chiếu phiên bản (`manifest.json` + build checksum): chưa cài sẽ báo cảnh báo cài đặt (`missing`), đã cài nhưng khác bản mới trên kho sẽ báo nhắc vào `chrome://extensions` bấm **Reload** (`outdated`), còn khớp bản mới sẽ hiện badge xanh **Đã kết nối Extension**.",
+              en: "Because `jira-controller` stores zero Jira API tokens, clipping new issues or **Refreshing** updates from live Jira requires the Chrome/Edge Extension. The banner below the Header compares Extension `version` & build checksum: showing a missing warning if absent, an **Extension Update / Reload** prompt when your loaded Extension lags behind the workspace build, or a green **Extension Connected** badge when synced.",
             },
           },
           {

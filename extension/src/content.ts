@@ -224,11 +224,26 @@ function renderFloatingPill(): void {
   });
 }
 
-const jcContentWin = window as unknown as { __jcContentBound?: boolean };
-if (!jcContentWin.__jcContentBound) {
-  jcContentWin.__jcContentBound = true;
+const CONTENT_TOKEN = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+function isContentContextAlive(): boolean {
+  try {
+    return Boolean(chrome.runtime?.id);
+  } catch {
+    return false;
+  }
+}
+
+const jcContentWin = window as unknown as {
+  __jcContentToken?: string;
+  __jcContentAlive?: () => boolean;
+};
+if (jcContentWin.__jcContentToken !== CONTENT_TOKEN && !jcContentWin.__jcContentAlive?.()) {
+  jcContentWin.__jcContentToken = CONTENT_TOKEN;
+  jcContentWin.__jcContentAlive = isContentContextAlive;
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (jcContentWin.__jcContentToken !== CONTENT_TOKEN || !isContentContextAlive()) return false;
     if (msg?.type === "JC_TRIGGER_CLIP") {
       void performClip().then(() => sendResponse({ ok: true, key: currentKey, toast: toastText }));
       return true;
@@ -248,6 +263,7 @@ if (!jcContentWin.__jcContentBound) {
   void chrome.storage.local
     .get(["autoClip"])
     .then((res) => {
+      if (jcContentWin.__jcContentToken !== CONTENT_TOKEN) return;
       autoClipEnabled = Boolean(res.autoClip);
       if (currentKey) {
         renderFloatingPill();
@@ -259,6 +275,10 @@ if (!jcContentWin.__jcContentBound) {
   // Watch Jira Cloud SPA URL changes cleanly without polling timers spamming CPU
   let lastHref = location.href;
   const observer = new MutationObserver(() => {
+    if (jcContentWin.__jcContentToken !== CONTENT_TOKEN || !isContentContextAlive()) {
+      observer.disconnect();
+      return;
+    }
     if (location.href !== lastHref) {
       lastHref = location.href;
       setTimeout(() => void refreshTicketBadge(), 500);
@@ -274,6 +294,7 @@ if (!jcContentWin.__jcContentBound) {
   }
 
   document.addEventListener("visibilitychange", () => {
+    if (jcContentWin.__jcContentToken !== CONTENT_TOKEN || !isContentContextAlive()) return;
     if (!document.hidden && currentKey) {
       void sendRuntimeMessage<StatusResult>({ type: "JC_CHECK_STATUS", ticketKey: currentKey })
         .then((res) => {

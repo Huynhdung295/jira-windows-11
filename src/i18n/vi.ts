@@ -21,6 +21,14 @@ export const vi = {
   ext_autoclip_on_badge: "Auto-Clip: Bật (2s)",
   ext_autoclip_off_badge: "Auto-Clip: Tắt (Thủ công)",
   ext_banner_guide_link: "Hướng dẫn Extension",
+  ext_banner_outdated_badge: "Cần cập nhật Extension",
+  ext_banner_outdated_version_desc:
+    "Jira Controller vừa cập nhật Extension lên {next} (trình duyệt đang chạy {cur}). Mở {url} trên {browser} và bấm Reload (tải lại) thẻ Jira Controller.",
+  ext_banner_outdated_legacy_desc:
+    "Đã phát hiện Extension bản cũ trên {browser} (chưa nạp cầu nối {next}). Mở {url} và bấm Reload (tải lại) thẻ Jira Controller.",
+  ext_banner_reload_now: "Reload Extension ngay",
+  ext_banner_open_ext_page: "Mở {url}",
+  ext_banner_copy_ext_page: "Copy {url}",
   ext_banner_missing_badge: "Chưa kết nối Extension",
   ext_banner_missing_desc:
     "Không có Extension thì không thể Save Offline hay Refresh cập nhật Spec, Comment, Ảnh dán mới nhất từ Jira (chỉ xem/import XML-JSON thủ công).",
@@ -36,15 +44,34 @@ export const vi = {
   ext_modal_blocked_2:
     "Không thể bấm Refresh để kéo cập nhật mới nhất từ Jira thật và tạo Snapshot Diff tự động.",
   ext_modal_blocked_3: "Các liên kết ticket dạng STUB không thể tự crawl 1 chạm khi mở từ giao diện.",
-  ext_modal_path_label: "Đường dẫn Load unpacked (chrome://extensions -> Developer mode):",
+  ext_modal_path_label: "Đường dẫn Load unpacked ({url} -> Developer mode):",
   ext_modal_offline_still_ok:
     "Các tính năng Dashboard, Workflow, Branch/Session, MCP Bridge và Import XML/JSON thủ công vẫn dùng bình thường.",
   ext_modal_already_installed_hint:
-    "Đã thấy icon Extension trên trình duyệt? Mở chrome://extensions (hoặc edge://extensions) -> bấm nút Reload (tải lại) trên thẻ Jira Controller để nạp cầu nối mới, rồi bấm Kiểm tra lại.",
+    "Đã thấy icon Extension trên {browser}? Mở {url} -> bấm nút Reload (tải lại) trên thẻ Jira Controller để kích hoạt cầu nối {next}, rồi bấm Kiểm tra lại.",
   ext_modal_never_remind: "Không nhắc lại nữa",
   ext_modal_open_docs: "Mở hướng dẫn cài Extension",
   ext_modal_still_missing:
-    "Chưa phát hiện Extension trên trình duyệt này. Hãy kiểm tra chrome://extensions đã bật Developer mode và Load unpacked đúng thư mục chưa.",
+    "Chưa phát hiện Extension trên {browser}. Hãy kiểm tra {url} đã bật Developer mode và Load unpacked đúng thư mục chưa.",
+  ext_modal_update_badge: "Cập nhật Extension",
+  ext_modal_update_title: "Vừa có bản Extension mới ({next}) - hãy Reload lại Extension",
+  ext_modal_update_intro_version:
+    "Trình duyệt đã cài Extension Jira Controller ({cur}), nhưng bản mới trong kho vừa cập nhật lên {next}. Bạn không cần Load unpacked lại từ đầu, chỉ cần Reload thẻ Extension là xong.",
+  ext_modal_update_intro_legacy:
+    "Hệ thống phát hiện bạn đã dùng Extension từ phiên bản cũ trước đây (chưa có cầu nối tự động {next}). Chỉ cần vào trình duyệt bấm Reload lại thẻ Extension để nạp bản mới nhất.",
+  ext_modal_update_steps_heading: "Các bước Reload trên {browser} (mất 5 giây):",
+  ext_modal_update_step_1: "Nhấn Copy {url} (hoặc mở menu ⋮ -> Extensions -> Manage Extensions), mở tab mới Ctrl+T và dán Ctrl+V + Enter.",
+  ext_modal_update_step_2:
+    "Tìm thẻ Jira Controller - Offline Vault Clipper và bấm nút Reload (biểu tượng mũi tên xoay tròn).",
+  ext_modal_update_step_3:
+    "Quay lại tab này (tự động chuyển sang Đã kết nối). Từ bản {next} này trở đi sẽ bấm mở/reload trực tiếp được.",
+  ext_modal_open_ext_cta: "Mở {browser} ({url})",
+  ext_modal_copy_ext_cta: "Copy {url}",
+  ext_modal_copied_ext_url:
+    "Đã copy {url} (do {browser} chặn trang web tự mở URL chrome:// trực tiếp). Hãy bấm Ctrl+T -> Ctrl+V -> Enter để mở & Reload!",
+  ext_modal_never_remind_update: "Không nhắc lại bản {next} này",
+  ext_modal_still_outdated:
+    "Vẫn chưa nhận được phản hồi từ bản {next}. Hãy bấm Reload trên thẻ Jira Controller ở {url} rồi bấm Kiểm tra lại.",
   dashboard_columns: "Cột hiển thị",
   dashboard_col_ticket: "Ticket",
   dashboard_col_summary: "Summary",

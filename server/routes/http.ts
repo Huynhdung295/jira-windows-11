@@ -1,4 +1,8 @@
+import { detectBrowserExtensionsTarget } from "../../shared/extensionBridge.ts";
 import { defaultPairingAuth, PAIRING_HEADER } from "../storage/pairingAuth.ts";
+import { recordExtensionContact } from "../storage/sqliteDb.ts";
+
+export const EXT_VERSION_HEADER = "x-jira-controller-ext-version";
 
 export function buildCorsHeaders(req: Request): HeadersInit {
   const origin = req.headers.get("origin");
@@ -7,11 +11,26 @@ export function buildCorsHeaders(req: Request): HeadersInit {
     return {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": `Content-Type, ${PAIRING_HEADER}`,
+      "Access-Control-Allow-Headers": `Content-Type, ${PAIRING_HEADER}, ${EXT_VERSION_HEADER}`,
       "Vary": "Origin",
     };
   }
   return {};
+}
+
+export function trackExtensionRequestTelemetry(req: Request): void {
+  const extVersion = req.headers.get(EXT_VERSION_HEADER)?.trim() || "";
+  const origin = req.headers.get("origin");
+  if (!extVersion && !defaultPairingAuth.isAllowedExtensionOrigin(origin)) {
+    return;
+  }
+  const ua = req.headers.get("user-agent") || "";
+  const browserName = detectBrowserExtensionsTarget(ua).browserName;
+  try {
+    recordExtensionContact({ version: extVersion || null, browserName });
+  } catch {
+    // Ignore read-only/uninitialized DB telemetry failures
+  }
 }
 
 export function jsonOk(data: unknown, status = 200, req?: Request): Response {

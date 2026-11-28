@@ -23,6 +23,14 @@ export const en: TranslationDict = {
   ext_autoclip_on_badge: "Auto-Clip: ON (2s)",
   ext_autoclip_off_badge: "Auto-Clip: OFF (Manual)",
   ext_banner_guide_link: "Extension Docs",
+  ext_banner_outdated_badge: "Extension Update Needed",
+  ext_banner_outdated_version_desc:
+    "Jira Controller updated the Extension to {next} (browser is running {cur}). Open {url} in {browser} and click Reload on Jira Controller.",
+  ext_banner_outdated_legacy_desc:
+    "Detected an older Extension setup without the {next} bridge. Open {url} in {browser} and click Reload on Jira Controller.",
+  ext_banner_reload_now: "Reload Extension Now",
+  ext_banner_open_ext_page: "Open {url}",
+  ext_banner_copy_ext_page: "Copy {url}",
   ext_banner_missing_badge: "Extension Not Connected",
   ext_banner_missing_desc:
     "Without the Extension, you cannot Save Offline or Refresh latest Specs, Comments & inline images from Jira (manual XML/JSON import still works).",
@@ -37,15 +45,32 @@ export const en: TranslationDict = {
     "Cannot Save Offline (or Alt+Shift+S) to capture Spec, pasted images, nested comments, or attachments from Jira.",
   ext_modal_blocked_2: "Cannot Refresh saved tickets against live Jira to track changes in Snapshot Diff.",
   ext_modal_blocked_3: "STUB linked issues cannot be clipped in one click after opening from Jira.",
-  ext_modal_path_label: "Load unpacked folder (chrome://extensions -> Developer mode):",
+  ext_modal_path_label: "Load unpacked folder ({url} -> Developer mode):",
   ext_modal_offline_still_ok:
     "Dashboard, Workflow controls, Branches/Sessions, MCP Bridge, and manual XML/JSON import still work normally.",
   ext_modal_already_installed_hint:
-    "Already loaded the Extension before? Open chrome://extensions (or edge://extensions) -> click Reload on Jira Controller to activate the bridge, then click Re-check.",
+    "Already loaded the Extension in {browser}? Open {url} -> click Reload on Jira Controller to activate the {next} bridge, then click Re-check.",
   ext_modal_never_remind: "Don't remind me again",
   ext_modal_open_docs: "Open Extension Install Guide",
   ext_modal_still_missing:
-    "Extension still not detected in this browser. Verify chrome://extensions has Developer mode enabled and loaded this folder.",
+    "Extension still not detected in {browser}. Verify {url} has Developer mode enabled and loaded this folder.",
+  ext_modal_update_badge: "Extension Update",
+  ext_modal_update_title: "Extension Updated ({next}) - Please Reload Extension",
+  ext_modal_update_intro_version:
+    "Your browser already has Jira Controller Extension ({cur}) installed, while the workspace ships {next}. You don't need to reinstall - simply reload the Extension card.",
+  ext_modal_update_intro_legacy:
+    "Server history shows an older Extension was used here before the {next} bridge was added. Reload the Jira Controller Extension card once to activate {next}.",
+  ext_modal_update_steps_heading: "Reload in {browser} (takes 5 seconds):",
+  ext_modal_update_step_1: "Click Copy {url} (or open menu ⋮ -> Extensions -> Manage Extensions), press Ctrl+T and paste + Enter.",
+  ext_modal_update_step_2: "Click the Reload icon on Jira Controller - Offline Vault Clipper.",
+  ext_modal_update_step_3: "Return here (auto-connects, and {next}+ supports 1-click Reload/Open directly).",
+  ext_modal_open_ext_cta: "Open {browser} ({url})",
+  ext_modal_copy_ext_cta: "Copy {url}",
+  ext_modal_copied_ext_url:
+    "Copied {url} ({browser} blocks web tabs from directly opening internal settings URLs). Press Ctrl+T -> Ctrl+V -> Enter to Reload!",
+  ext_modal_never_remind_update: "Don't remind again for {next}",
+  ext_modal_still_outdated:
+    "Still waiting for {next}. Make sure you clicked Reload on Jira Controller in {url}, then click Re-check.",
   dashboard_columns: "Columns",
   dashboard_col_ticket: "Ticket",
   dashboard_col_summary: "Summary",

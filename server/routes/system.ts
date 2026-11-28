@@ -2,14 +2,26 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import { join, resolve } from "node:path";
+import { detectBrowserExtensionsTarget } from "../../shared/extensionBridge.ts";
 import { JIRA_MCP_PLAYBOOK } from "../../shared/mcpPlaybook.ts";
-import { DIST_DIR, EXTENSION_DIR, ROOT_DIR, SERVER_CONFIG } from "../config.ts";
+import {
+  DIST_DIR,
+  EXTENSION_DIR,
+  readRepoExtensionBuildMeta,
+  ROOT_DIR,
+  SERVER_CONFIG,
+} from "../config.ts";
 import { defaultAuditLog } from "../storage/auditLog.ts";
 import { defaultPairingAuth } from "../storage/pairingAuth.ts";
 import { isSqliteSupported } from "../storage/sqliteCompat.ts";
-import { getAppPreferences, setAppPreferences } from "../storage/sqliteDb.ts";
+import {
+  getAppPreferences,
+  getExtensionTrackerState,
+  recordExtensionContact,
+  setAppPreferences,
+} from "../storage/sqliteDb.ts";
 import { emitVaultEvent } from "./events.ts";
-import { jsonError, jsonOk, parseJsonBody, requireAuthorizedCaller } from "./http.ts";
+import { EXT_VERSION_HEADER, jsonError, jsonOk, parseJsonBody, requireAuthorizedCaller } from "./http.ts";
 
 async function runMcpSelfTest(): Promise<{
   ok: boolean;
@@ -90,6 +102,8 @@ export async function handleSystemRoutes(req: Request, url: URL): Promise<Respon
   const path = url.pathname;
 
   if (path === "/api/system/diagnostics" && req.method === "GET") {
+    const tracker = getExtensionTrackerState();
+    const extMeta = readRepoExtensionBuildMeta();
     return jsonOk(
       {
         ok: true,
@@ -100,8 +114,36 @@ export async function handleSystemRoutes(req: Request, url: URL): Promise<Respon
         sqliteSupported: isSqliteSupported(),
         distReady: existsSync(join(DIST_DIR, "index.html")),
         extensionReady: existsSync(join(EXTENSION_DIR, "manifest.json")),
+        extensionVersion: extMeta.version,
+        extensionBuildId: extMeta.buildId,
         extensionPath: EXTENSION_DIR.replace(/\\/g, "/"),
         defaultServerUrl: `http://${SERVER_CONFIG.host}:${SERVER_CONFIG.port}`,
+        ...tracker,
+      },
+      200,
+      req,
+    );
+  }
+
+  if (path === "/api/system/extension-heartbeat" && req.method === "POST") {
+    const authErr = requireAuthorizedCaller(req);
+    if (authErr) return authErr;
+    let body: { version?: string } = {};
+    try {
+      body = await parseJsonBody<{ version?: string }>(req);
+    } catch {
+      body = {};
+    }
+    const hdrVer = req.headers.get(EXT_VERSION_HEADER)?.trim();
+    const browserName = detectBrowserExtensionsTarget(req.headers.get("user-agent") || "").browserName;
+    recordExtensionContact({ version: body.version || hdrVer || null, browserName });
+    const extMeta = readRepoExtensionBuildMeta();
+    return jsonOk(
+      {
+        ok: true,
+        extensionVersion: extMeta.version,
+        extensionBuildId: extMeta.buildId,
+        ...getExtensionTrackerState(),
       },
       200,
       req,
