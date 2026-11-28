@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Jira Controller Clipper</title>
+    <style>
+      body { width: 320px; margin: 0; padding: 14px; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #fafafa; color: #09090b; font-size: 12px; }
+      h1 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .pill { font-size: 10px; font-family: ui-monospace, monospace; font-weight: 600; padding: 2px 6px; border-radius: 999px; border: 1px solid #d4d4d8; background: #fff; color: #3f3f46; }
+      label { display: block; font-weight: 600; margin: 8px 0 4px; color: #3f3f46; }
+      input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #d4d4d8; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 11px; background: #fff; }
+      .row { display: flex; gap: 6px; margin-top: 8px; }
+      button { flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #d4d4d8; background: #fff; color: #09090b; font-weight: 600; font-size: 11.5px; cursor: pointer; }
+      button.primary { background: #09090b; color: #fff; border-color: #09090b; }
+      button:hover { opacity: 0.9; }
+      .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; border: 1px solid #e4e4e7; background: #fff; cursor: pointer; }
+      .switch-row strong { display: block; font-size: 11.5px; font-weight: 600; color: #09090b; }
+      .switch-row small { display: block; font-size: 10.5px; font-weight: 400; color: #71717a; margin-top: 2px; }
+      .switch-row input[type="checkbox"] { width: auto; accent-color: #09090b; transform: scale(1.1); cursor: pointer; margin: 0; }
+      .switch-row input[type="checkbox"]:focus-visible { outline: 2px solid #09090b; outline-offset: 2px; }
+      #status { margin-top: 10px; font-size: 11px; min-height: 16px; font-weight: 500; }
+      details { margin-top: 12px; border-top: 1px solid #e4e4e7; padding-top: 8px; }
+      summary { cursor: pointer; font-weight: 600; color: #52525b; font-size: 11px; user-select: none; }
+    </style>
+  </head>
+  <body>
+    <h1>
+      <span>Jira Controller</span>
+      <span id="pairBadge" class="pill">Auto-Sync</span>
+    </h1>
+    <div class="row">
+      <button id="clipCurrent" class="primary">Save Current Ticket</button>
+      <button id="clipAll">Clip All Jira Tabs</button>
+    </div>
+    <div class="row">
+      <button id="openVault">Open Offline Vault</button>
+    </div>
+    <label class="switch-row" for="autoClipToggle">
+      <span>
+        <strong>Auto-Clip on Jira open (2s)</strong>
+        <small>Default: OFF. Auto-saves when opening a ticket.</small>
+      </span>
+      <input id="autoClipToggle" type="checkbox" switch />
+    </label>
+    <div id="status"></div>
+    <details>
+      <summary>Advanced Local Server Settings</summary>
+      <label for="serverUrl">Local Server URL</label>
+      <input id="serverUrl" type="text" placeholder="http://127.0.0.1:4590" />
+      <label for="pairingKey">Optional Manual Key Override</label>
+      <input id="pairingKey" type="password" placeholder="Auto-synced from local server" />
+      <div class="row">
+        <button id="saveCfg">Save &amp; Re-Pair</button>
+      </div>
+    </details>
+    <script src="popup.js"></script>
+  </body>
+</html>

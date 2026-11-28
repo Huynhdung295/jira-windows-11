@@ -1,0 +1,16 @@
+export const JIRA_MCP_PLAYBOOK = [
+  "Jira Controller Offline Vault Rules:",
+  "1. Search & Read Context (safe read-only queries):",
+  "   - Use list_tickets or search_tickets (both support q/query, statuses: open|in_progress|done|pushed|feedback, dateFrom/dateTo YYYY-MM-DD, limit, offset).",
+  "   - Searching matches ticket keys, summaries, descriptions, comments, Git branch names, AI Chat Session IDs/names, AI Summary, dev notes, and extracted spec attachments.",
+  "   - When dateFrom or dateTo is passed, each ticket includes historicalWorkflow showing what status it had in that date window alongside current localStatus/isPushed/isFeedback.",
+  "   - Call get_ticket_detail(ticketKey), get_ticket_relations, get_ticket_diff, and get_ticket_attachments for Markdown specs, nested comments, localNote, recent history, and cached attachment paths.",
+  "2. Write Rules via save_local_note (explicit user request ONLY):",
+  "   - Default to READ-ONLY: NEVER proactively call save_local_note (do not auto-change localStatus, branches, chatSessions, isPushed, isFeedback, aiSummaryMd, or notedAppend on task start or task end) unless the user explicitly asks you to update or save to jira-controller.",
+  "   - Only when the user explicitly requests saving/updating (all writes log actor='mcp' in ticket history):",
+  "     * Git branches: Each branch entry's 'name' is ALWAYS the latest active branch (ignore 'previousName', which is struck through and superseded). Use addBranch to add, or replaceBranch: { oldName, newName, pushed } when rebasing or switching to a hotfix MR branch. Setting isPushed=true requires localStatus='done' and locks status changes until isPushed=false.",
+  "     * AI Chat Sessions: Attach session via addSession: { id, name, tool } only when requested.",
+  "     * Feedback lock: When isFeedback=true, status/push edits are rejected until isFeedback=false.",
+  "     * AI Ticket Summary (aiSummaryMd): Write a concise technical summary (changes, root cause, caveats) when asked so future chats retain context even if the old thread is deleted.",
+  "     * Noted vs Rootcause: Use notedAppend only when asked; NEVER overwrite Rootcause & Solution (manual user field).",
+].join("\n");

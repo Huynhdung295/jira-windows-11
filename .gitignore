@@ -1,0 +1,16 @@
+# Dependencies (dist/ and extension/ are kept ready for zero-Bun workstations)
+node_modules/
+
+# Local Portable Runtime & Exports
+.runtime/
+exports/
+
+# Local Offline Ticket Vault, SQLite DB, Pairing Secrets & Cached Attachments
+.vault/
+.data/
+
+# OS / Editor / Temp Test Artifacts
+.DS_Store
+Thumbs.db
+*.log
+.playwright-mcp/
